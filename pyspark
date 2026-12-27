@@ -58,20 +58,23 @@ Read  Modify the code so that the file path uses a * wildcard to read all the fi
 
 EX:3 Filtering and grouping dataframes
 
-Select Col from an object
+# Select Col from an object
 
 pricelist_df = df.select("ProductID", "ListPrice")
 
-Selecting a subset of columns from a dataframe is a common operation, which can also be achieved by using the following shorter syntax:
+# Selecting a subset of columns from a dataframe is a common operation, 
+which can also be achieved by using the following 
+
+shorter syntax:
 
 pricelist_df = df["ProductID", "ListPrice"]
 
-Filter to dataframe
+# Filter to dataframe
 
 bikes_df = df.select("ProductName", "Category", "ListPrice").where((df["Category"]=="Mountain Bikes") | (df["Category"]=="Road Bikes"))
 display(bikes_df)
 
-Group By Function
+# Group By Function
 
 counts_df = df.select("ProductID", "Category").groupBy("Category").count()
 display(counts_df)
@@ -81,6 +84,18 @@ from pyspark.sql.functions import *
 yearlySales = df.select(year(col("OrderDate")).alias("Year")).groupBy("Year").count().orderBy("Year")
 
 display(yearlySales)
+
+# Add columns for data validation and cleanup
+
+from pyspark.sql.functions import when, lit, col, current_timestamp, input_file_name
+    
+# Add columns IsFlagged, CreatedTS and ModifiedTS
+df = df.withColumn("FileName", input_file_name()) \
+    .withColumn("IsFlagged", when(col("OrderDate") < '2019-08-01',True).otherwise(False)) \
+    .withColumn("CreatedTS", current_timestamp()).withColumn("ModifiedTS", current_timestamp())
+    
+# Update CustomerName to "Unknown" if CustomerName null or empty
+df = df.withColumn("CustomerName", when((col("CustomerName").isNull() | (col("CustomerName")=="")),lit("Unknown")).otherwise(col("CustomerName")))
 ----------------------------------------------------------------------------------------------------------------------------------------------------
 EX:4 Saving a dataframe
 
